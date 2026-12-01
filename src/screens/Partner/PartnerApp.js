@@ -15,12 +15,16 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { generatePDF } from 'react-native-html-to-pdf';
+import Pdf from 'react-native-pdf';
+import RNPrint from 'react-native-print';
 import { useAuth } from '../../auth/AuthContext';
 import {
   PartnerDataProvider,
   usePartnerData,
 } from './PartnerDataContext';
 import MedicineImage from '../Pharmacy/MedicineImage';
+import { buildWholesaleInvoiceHtml } from './wholesaleInvoice';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -539,6 +543,9 @@ function OrderReviewScreen({ navigation, route }) {
       navigation.replace('OrderComplete', {
         customerName: customer.name,
         orderId: createdOrder.id,
+        createdOrder,
+        customer,
+        rows,
       });
     } catch (error) {
       setSubmitError(error.message);
@@ -561,7 +568,64 @@ function OrderReviewScreen({ navigation, route }) {
 }
 
 function OrderCompleteScreen({ navigation, route }) {
-  return <Page navigation={navigation} title="Order submitted" eyebrow="WHOLESALE ORDER" subtitle="Your order is now in MD Tracker"><View style={s.completeMark}><Icon name="check" size={34} color={C.white} /></View><Card style={{ alignItems: 'center', padding: 22 }}><Label size={18} bold>Wholesale order created</Label><Label size={12} color={C.muted} style={{ textAlign: 'center', marginTop: 7 }}>Order WHO-{route.params?.orderId} for {route.params?.customerName || 'your partner'} has been added to the wholesale workflow.</Label><View style={{ marginTop: 14 }}><Badge tone="amber">Placed</Badge></View></Card><Button title="Back to orders" icon="receipt-text-outline" onPress={() => navigation.navigate('PartnerTabs', { screen: 'Orders' })} /><View style={{ height: 10 }} /><Button title="Return to dashboard" icon="home-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Home' })} /></Page>;
+  const { orders, products } = usePartnerData();
+  const { user } = useAuth();
+  const [printing, setPrinting] = useState(false);
+  const order = orders.find(item => item.id === String(route.params?.orderId)) || route.params?.createdOrder;
+  const customer = order?.customer || route.params?.customer;
+  const printInvoice = async () => {
+    if (printing) return;
+    setPrinting(true);
+    try {
+      const html = buildWholesaleInvoiceHtml({ order, customer, products, user, fallbackRows: route.params?.rows });
+      const pdf = await generatePDF({ html, fileName: `WHO-${order.id}`, width: 595, height: 842 });
+      await RNPrint.print({ filePath: pdf.filePath });
+    } catch (error) {
+      Alert.alert('Unable to print invoice', error.message || 'Please try again.');
+    } finally {
+      setPrinting(false);
+    }
+  };
+  return <Page navigation={navigation} title="Order submitted" eyebrow="WHOLESALE ORDER" subtitle="Your order is now in MD Tracker"><View style={s.completeMark}><Icon name="check" size={34} color={C.white} /></View><Card style={{ alignItems: 'center', padding: 22 }}><Label size={18} bold>Wholesale order created</Label><Label size={12} color={C.muted} style={{ textAlign: 'center', marginTop: 7 }}>Order WHO-{route.params?.orderId} for {route.params?.customerName || 'your partner'} has been added to the wholesale workflow.</Label><View style={{ marginTop: 14 }}><Badge tone="amber">Placed</Badge></View></Card><Button title="View invoice" icon="file-pdf-box" onPress={() => navigation.navigate('WholesaleInvoice', route.params)} /><View style={{ height: 10 }} /><Button title={printing ? 'Preparing invoice…' : 'Print invoice'} icon="printer-outline" subtle onPress={printInvoice} /><View style={{ height: 10 }} /><Button title="Back to orders" icon="receipt-text-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Orders' })} /><View style={{ height: 10 }} /><Button title="Return to dashboard" icon="home-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Home' })} /></Page>;
+}
+
+function WholesaleInvoiceScreen({ navigation, route }) {
+  const { orders, products } = usePartnerData();
+  const { user } = useAuth();
+  const [filePath, setFilePath] = useState('');
+  const [error, setError] = useState('');
+  const [printing, setPrinting] = useState(false);
+  const order = orders.find(item => item.id === String(route.params?.orderId)) || route.params?.createdOrder;
+  const customer = order?.customer || route.params?.customer;
+
+  React.useEffect(() => {
+    let active = true;
+    const prepare = async () => {
+      try {
+        const html = buildWholesaleInvoiceHtml({ order, customer, products, user, fallbackRows: route.params?.rows });
+        const pdf = await generatePDF({ html, fileName: `WHO-${order.id}`, width: 595, height: 842 });
+        if (active) setFilePath(pdf.filePath);
+      } catch (prepareError) {
+        if (active) setError(prepareError.message || 'Could not create the invoice PDF.');
+      }
+    };
+    prepare();
+    return () => { active = false; };
+  }, [order, customer, products, user, route.params?.rows]);
+
+  const printInvoice = async () => {
+    if (!filePath || printing) return;
+    setPrinting(true);
+    try {
+      await RNPrint.print({ filePath });
+    } catch (printError) {
+      Alert.alert('Unable to print invoice', printError.message || 'Please try again.');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  return <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}><View style={{ paddingHorizontal: 18, paddingTop: 12 }}><PageHeading title="Invoice PDF" eyebrow={`WHO-${route.params?.orderId}`} navigation={navigation} /></View>{error ? <WorkspaceNotice error={error} /> : filePath ? <Pdf source={{ uri: filePath.startsWith('file:') ? filePath : `file://${filePath}` }} style={{ flex: 1, backgroundColor: C.bg }} onError={pdfError => setError(pdfError.message || 'Could not open the invoice PDF.')} /> : <WorkspaceNotice loading /> }<View style={{ padding: 18 }}><Button title={printing ? 'Opening print…' : 'Print invoice'} icon="printer-outline" onPress={printInvoice} /></View></SafeAreaView>;
 }
 
 function CollectionScreen({ navigation }) {
@@ -715,6 +779,7 @@ export default function PartnerApp() {
           <Stack.Screen name="OrderBooking" component={OrderBookingScreen} />
           <Stack.Screen name="OrderReview" component={OrderReviewScreen} />
           <Stack.Screen name="OrderComplete" component={OrderCompleteScreen} />
+          <Stack.Screen name="WholesaleInvoice" component={WholesaleInvoiceScreen} />
           <Stack.Screen name="Collection" component={CollectionScreen} />
           <Stack.Screen name="CollectionDetail" component={CollectionDetailScreen} />
           <Stack.Screen name="Ledger" component={LedgerScreen} />

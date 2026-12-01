@@ -112,7 +112,7 @@ export function buildPartnerWorkspace(payload) {
   const orderItemsByOrderId = new Map();
   payload.orderItems.forEach(item => {
     const orderId = String(item.orderId);
-    orderItemsByOrderId.set(orderId, (orderItemsByOrderId.get(orderId) || 0) + 1);
+    orderItemsByOrderId.set(orderId, [...(orderItemsByOrderId.get(orderId) || []), item]);
   });
   const ordersWithCustomers = orders
     .map(order => {
@@ -123,7 +123,8 @@ export function buildPartnerWorkspace(payload) {
         ...order,
         currentStatus: getCurrentOrderStatus(order, tracking),
         customer: customersById.get(order.customerId) || null,
-        itemCount: orderItemsByOrderId.get(order.id) || 0,
+        items: orderItemsByOrderId.get(order.id) || [],
+        itemCount: (orderItemsByOrderId.get(order.id) || []).length,
         tracking,
       };
     })

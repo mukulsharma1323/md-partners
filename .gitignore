@@ -151,6 +151,7 @@ android/out/
 
 # Gradle files
 android/.gradle/
+android/.kotlin/
 android/build/
 
 # Local configuration file (sdk path, etc)

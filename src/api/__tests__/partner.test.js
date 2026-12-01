@@ -38,6 +38,10 @@ it('derives partners only from wholesale customers with real wholesale orders', 
   expect(workspace.orders[0]).toMatchObject({
     id: '10',
     itemCount: 2,
+    items: [
+      { orderId: 10, productId: 7 },
+      { orderId: 10, productId: 7 },
+    ],
     currentStatus: 'received',
     customer: { name: 'Wholesale Customer' },
   });
