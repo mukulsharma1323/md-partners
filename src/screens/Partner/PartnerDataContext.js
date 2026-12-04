@@ -36,6 +36,7 @@ export function PartnerDataProvider({ children }) {
       return nextWorkspace;
     } catch (loadError) {
       if (!signal?.aborted) {
+        setWorkspace(EMPTY_WORKSPACE);
         setError(loadError.message);
       }
       return null;

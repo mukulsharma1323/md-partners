@@ -1,4 +1,3 @@
-import paymentQrDataUri from './paymentQrDataUri';
 
 const dateFormatter = new Intl.DateTimeFormat('en-IN', {
   day: '2-digit',
@@ -81,11 +80,6 @@ const DEFAULT_COMPANY_PROFILE = {
   registeredState: '05 UTTARAKHAND',
   cin: 'U21001UT2025PTC018590',
   pan: 'AAPCP4300G',
-  bankName: 'STATE BANK OF INDIA',
-  accountNo: '44532014535',
-  ifsc: 'SBIN0011235',
-  branch: 'LALPUR',
-  upiId: 'prikind455@sbI',
   drugLicense: '20B/UA-UDH-143325, 21B/UA-UDH-143326',
   supportPhone: '+91 8755810744'
 };
@@ -97,8 +91,6 @@ const buildPrintableHtml = payload => {
   const {
     customerName,
     phoneNumber,
-    billingType,
-    paymentMethod,
     deliveryMethod,
     discount,
     gstAmount,
@@ -125,18 +117,12 @@ const buildPrintableHtml = payload => {
   const roundedSubtotalAfterItemDiscount = Number(subtotalAfterItemDiscount || 0);
   const roundedTaxableAmount = Number(taxableAmount || 0);
   const roundOff = Number(total || 0) - Number((roundedTaxableAmount + Number(gstAmount || 0)).toFixed(2));
-  const invoiceTypeLabel = billingType === 'retail' ? 'Retail Bill' : billingType === 'wholesale' ? 'Wholesale Bill' : 'GST Invoice';
+  const invoiceTypeLabel = 'Order Summary — Not a Tax Invoice';
   const buyerName = customerName || '';
   const buyerAddress = address || notes || '';
   const buyerGstin = gstNumber || '';
   const buyerState = state || '';
   const invoiceDateText = formatDate(invoiceDate);
-  const orderDateText = formatDate(invoiceDate);
-  const lastPaymentDate = formatDate(invoiceDate);
-  const qrImageUrl = COMPANY_PROFILE.paymentQrUrl ||
-    (COMPANY_PROFILE.upiId === DEFAULT_COMPANY_PROFILE.upiId
-      ? paymentQrDataUri
-      : '');
 
   const itemRows = invoiceRows
     .map((row, index) => {
@@ -426,7 +412,7 @@ const buildPrintableHtml = payload => {
 
           <div class="section party-grid">
             <div class="panel">
-              <div class="panel-title">Buyer/Billed To :</div>
+              <div class="panel-title">Customer :</div>
               <div class="buyer-name">${escapeHtml(buyerName)}</div>
               <div class="small">Address : ${escapeHtml(buyerAddress)}</div>
               <div class="small">Mobile No. : +91 ${escapeHtml(phoneNumber || '')}</div>
@@ -436,7 +422,7 @@ const buildPrintableHtml = payload => {
               <div class="small">PAN No. : ${escapeHtml(panNumber || '')}</div>
             </div>
             <div class="panel">
-              <div class="panel-title">Consignee/Shiped To :</div>
+              <div class="panel-title">Delivery To :</div>
               <div class="buyer-name">${escapeHtml(buyerName)}</div>
               <div class="small">Address : ${escapeHtml(buyerAddress)}</div>
               <div class="small">Mobile No. : +91 ${escapeHtml(phoneNumber || '')}</div>
@@ -448,15 +434,15 @@ const buildPrintableHtml = payload => {
           <table class="compact-grid">
             <tr>
               <td>Transport : ${escapeHtml(deliveryMethod || 'Self Pickup')}</td>
-              <td>Total Cases : 1</td>
-              <td>Invoice No. : ${escapeHtml(invoiceNumber)}</td>
-              <td>Invoice Date : ${escapeHtml(invoiceDateText)}</td>
+              <td>Total Cases : To be confirmed</td>
+              <td>Order Ref. : ${escapeHtml(invoiceNumber)}</td>
+              <td>Order Date : ${escapeHtml(invoiceDateText)}</td>
             </tr>
             <tr>
               <td>LR.No. :</td>
               <td></td>
-              <td>Order No. : ${escapeHtml(`PO-${invoiceNumber.slice(-6)}`)}</td>
-              <td>Order Date : ${escapeHtml(orderDateText)}</td>
+              <td></td>
+              <td></td>
             </tr>
             <tr>
               <td>Dispatch To : ${escapeHtml(city || 'NA')}</td>
@@ -467,14 +453,14 @@ const buildPrintableHtml = payload => {
             <tr>
               <td>LR.Date :</td>
               <td></td>
-              <td><strong>Last Payment Dt.</strong> : ${escapeHtml(lastPaymentDate)}</td>
+              <td></td>
               <td></td>
             </tr>
             <tr>
-              <td>Weight : ${escapeHtml(String(invoiceRows.length || 1))} Kg</td>
+              <td>Weight : To be confirmed</td>
               <td></td>
-              <td><strong>Last Payment Amt.</strong> : ${formatAmount(total)}</td>
-              <td>${escapeHtml(String(paymentMethod || 'cash').toUpperCase())}</td>
+              <td>Payment status : Not recorded</td>
+              <td></td>
             </tr>
           </table>
 
@@ -505,19 +491,12 @@ const buildPrintableHtml = payload => {
 
           <div class="section bottom-grid">
             <div class="bank-box">
-              <div class="small"><strong>BANK NAME :</strong> ${escapeHtml(COMPANY_PROFILE.bankName)}</div>
-              <div class="bank-line"><strong>A/C :</strong> ${escapeHtml(COMPANY_PROFILE.accountNo)}</div>
-              <div class="bank-line"><strong>IFSC CODE :</strong> ${escapeHtml(COMPANY_PROFILE.ifsc)}</div>
-              <div class="bank-line"><strong>BRANCH :</strong> ${escapeHtml(COMPANY_PROFILE.branch)}</div>
-              <div class="bank-line"><strong>UPI ID :</strong> ${escapeHtml(COMPANY_PROFILE.upiId)}</div>
-              <div class="bank-line" style="margin-top: 12px;"><strong>Drug Lic No :</strong> ${escapeHtml(COMPANY_PROFILE.drugLicense)}</div>
+              <div class="small">Pricing, tax and payment details are subject to final confirmation by the distribution team.</div>
             </div>
 
             <div class="qr-box center">
-              <div style="font-weight: 700; color: #3743a5;">SCAN & PAY</div>
-              <div class="qr-frame">
-                ${qrImageUrl ? `<img src="${escapeHtml(qrImageUrl)}" alt="Payment QR Code" />` : ''}
-              </div>
+              <div style="font-weight: 700; color: #3743a5;">ORDER SUMMARY</div>
+              <div class="small">Not a tax invoice</div>
             </div>
 
             <div class="amount-box" style="padding: 0;">
@@ -540,12 +519,12 @@ const buildPrintableHtml = payload => {
                     <td>${formatAmount(discount)}</td>
                   </tr>
                   <tr>
-                    <td class="label-cell">Taxable Value</td>
+                    <td class="label-cell">Subtotal</td>
                     <td>${formatAmount(roundedTaxableAmount)}</td>
                   </tr>
                   <tr>
-                    <td class="label-cell">IGST</td>
-                    <td>${formatAmount(gstAmount)}</td>
+                    <td class="label-cell">Tax (final invoice)</td>
+                    <td>—</td>
                   </tr>
                   <tr>
                     <td class="label-cell">Total</td>
@@ -556,7 +535,7 @@ const buildPrintableHtml = payload => {
                     <td>${formatAmount(roundOff)}</td>
                   </tr>
                   <tr>
-                    <td class="label-cell"><strong>Bill Amount</strong></td>
+                    <td class="label-cell"><strong>Estimated Order Value</strong></td>
                     <td><strong>${formatAmount(total)}</strong></td>
                   </tr>
                 </tbody>
@@ -567,14 +546,7 @@ const buildPrintableHtml = payload => {
           <div class="terms-box">
             <div class="small"><strong>Rs. ${escapeHtml(grandTotalWords)}</strong></div>
             <div class="small" style="margin-top: 4px;"><strong>Terms :</strong></div>
-            <ol class="small">
-              <li>This invoice has been raised based on your confirmation of the proforma invoice.</li>
-              <li>Payment Terms: In Advance or interest @ 24% p.a. will be charged after Due Date.</li>
-              <li>Goods once sold will not be taken back or exchanged even banned.</li>
-              <li>We are not responsible for any payment made to accounts other than the official Co. A/c mentioned herein.</li>
-              <li>We are not responsible for any breakage, damage or loss of goods during transit, however goods are insured. In case of major damage, please write "Damage Goods Received" on the LR Copy to enable claim processing, subject to pass.</li>
-              <li>Any dispute shall be subject to Udham Singh Nagar (Rudrapur) jurisdiction only.</li>
-            </ol>
+            <div class="small">This document confirms the order request. The final invoice will be provided after fulfilment.</div>
             <div class="small" style="margin-top: 4px;">For Any Queries Please Contact Mobile No.: ${escapeHtml(COMPANY_PROFILE.supportPhone)}</div>
           </div>
 

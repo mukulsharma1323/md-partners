@@ -71,6 +71,11 @@ def enableProguardInReleaseBuilds = false
  * this variant is about 6MiB larger per architecture than default.
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+def releaseKeystoreFile = System.getenv('MD_PARTNERS_KEYSTORE_FILE')
+def releaseKeystorePassword = System.getenv('MD_PARTNERS_KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('MD_PARTNERS_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('MD_PARTNERS_KEY_PASSWORD')
+def hasReleaseSigning = [releaseKeystoreFile, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword].every { it }
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -94,18 +99,32 @@ android {
                 keyPassword 'android'
             }
         }
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseKeystoreFile)
+                storePassword releaseKeystorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.project == project && it.name in ['assembleRelease', 'bundleRelease', 'packageRelease'] } && !hasReleaseSigning) {
+        throw new GradleException('Release signing requires MD_PARTNERS_KEYSTORE_FILE, MD_PARTNERS_KEYSTORE_PASSWORD, MD_PARTNERS_KEY_ALIAS, and MD_PARTNERS_KEY_PASSWORD.')
     }
 }
 

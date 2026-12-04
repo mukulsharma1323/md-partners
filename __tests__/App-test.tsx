@@ -1,7 +1,6 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
 import App from '../App';
-import { useAuth } from '../src/auth/AuthContext';
 import { request } from '../src/api/client';
 import { saveRememberedCredentials, clearRememberedCredentials } from '../src/auth/rememberedCredentials';
 
@@ -23,14 +22,20 @@ jest.mock('../src/navigator/AppNavigator', () => {
   };
 });
 let tree: renderer.ReactTestRenderer;
-let auth: ReturnType<typeof useAuth>;
+type TestAuth = {
+  user: { email: string } | null;
+  message: string;
+  login: (email: string, password: string, remember?: boolean) => Promise<unknown>;
+  logout: () => Promise<void>;
+};
+let auth: () => TestAuth;
 const response = (status: number, data: unknown) => ({
   ok: status < 400,
   status,
   json: async () => data,
 });
 beforeEach(() => {
-  global.fetch = jest.fn();
+  globalThis.fetch = jest.fn() as typeof fetch;
   (saveRememberedCredentials as jest.Mock).mockClear();
   (clearRememberedCredentials as jest.Mock).mockClear();
   act(() => {
@@ -49,7 +54,7 @@ it('requires login, loads the profile, and clears the session on logout', async 
   await act(async () => {
     await auth().login('staff@example.com', 'password');
   });
-  expect(auth().user.email).toBe('staff@example.com');
+  expect(auth().user?.email).toBe('staff@example.com');
   expect(saveRememberedCredentials).toHaveBeenCalledWith('staff@example.com', 'password');
   (fetch as jest.Mock).mockResolvedValueOnce(
     response(200, { message: 'Logged out' }),

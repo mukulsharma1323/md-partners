@@ -40,10 +40,8 @@ export function buildWholesaleInvoiceHtml({ order, customer, products, user, fal
 
   return buildPrintableHtml({
     businessProfile,
-    billingType: order.billingType || 'wholesale',
     customerName: customer?.name || order.customerName || '',
     phoneNumber: customer?.phone || order.phoneNumber || '',
-    paymentMethod: invoiceMeta.paymentMode || order.paymentMode || 'Pending',
     deliveryMethod: order.deliveryMethod || 'To be confirmed',
     discount,
     gstAmount,

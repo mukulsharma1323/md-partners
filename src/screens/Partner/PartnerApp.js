@@ -237,7 +237,7 @@ function DashboardScreen({ navigation }) {
       <View style={s.topline}>
         <View style={s.brandMark}><Icon name="medical-bag" size={19} color={C.white} /></View>
         <View style={{ flex: 1 }}><Label size={12} bold>MD PARTNERS</Label><Label size={10} color={C.muted}>FIELD SALES</Label></View>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => navigation.navigate('Notifications')} style={s.iconButton}><Icon name="bell-outline" size={21} color={C.ink} /><View style={s.notificationDot} /></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => navigation.navigate('Notifications')} style={s.iconButton}><Icon name="bell-outline" size={21} color={C.ink} /></TouchableOpacity>
       </View>
       <View style={s.welcome}>
         <View><Label size={12} color={C.muted}>{today.toUpperCase()}</Label><Label size={24} bold style={{ marginTop: 5 }}>Welcome, {firstName}</Label><Label size={12} color={C.muted} style={{ marginTop: 4 }}>{partners.length} wholesale partner accounts</Label></View>
@@ -250,7 +250,7 @@ function DashboardScreen({ navigation }) {
       <View style={s.syncLine}><Icon name={error ? 'cloud-alert-outline' : 'cloud-check-outline'} size={17} color={error ? C.red : C.teal} /><Label size={11} color={C.muted} style={{ flex: 1, marginLeft: 7 }}>{error ? 'Workspace sync needs attention' : loading ? 'Syncing workspace' : 'Connected to MD Tracker'}</Label><TouchableOpacity onPress={refresh}><Label size={10} bold color={C.blue}>REFRESH</Label></TouchableOpacity></View>
       <View style={s.metricGrid}>
         <Metric value={String(orders.length)} label="Wholesale orders" note="From MD Tracker" color={C.blue} />
-        <Metric value={String(partners.length)} label="Partners" note="Customers with orders" color={C.teal} />
+        <Metric value={String(partners.length)} label="Partners" note="Wholesale customers" color={C.teal} />
         <Metric value={String(products.length)} label="Products" note="Live catalog" color={C.ink} />
         <Metric value={formatCurrency(totalWholesaleValue)} label="Order value" note="All tracked orders" color={C.red} />
       </View>
@@ -259,12 +259,12 @@ function DashboardScreen({ navigation }) {
       <View style={s.actionGrid}>
         <ActionTile icon="map-marker-path" label="Daily route" onPress={() => navigation.navigate('Route')} />
         <ActionTile icon="clipboard-plus-outline" label="Book an order" onPress={() => navigation.navigate('OrderBooking')} />
-        <ActionTile icon="cash-check" label="Collect payment" onPress={() => navigation.navigate('Collection')} />
+        <ActionTile icon="wallet-outline" label="View balances" onPress={() => navigation.navigate('Collection')} />
         <ActionTile icon="view-grid-outline" label="Catalog & offers" onPress={() => navigation.navigate('Catalog')} />
       </View>
       <Section title="Recent wholesale partners" action="View all" onAction={() => navigation.navigate('PartnerTabs', { screen: 'Partners' })} />
       {partners.slice(0, 3).map(item => <Card key={item.id} style={{ paddingVertical: 2 }}><PartnerRow item={item} compact onPress={() => navigation.navigate('CustomerDetail', { customerId: item.id })} /></Card>)}
-      {!loading && !error && partners.length === 0 ? <WorkspaceNotice empty emptyText="Wholesale partners will appear here when an order is placed for them in MD Tracker." /> : null}
+      {!loading && !error && partners.length === 0 ? <WorkspaceNotice empty emptyText="Wholesale customer accounts for your assigned store will appear here." /> : null}
     </Page>
   );
 }
@@ -388,10 +388,10 @@ function OrdersScreen({ navigation }) {
   return (
     <Page navigation={navigation} title="Wholesale orders" eyebrow="MD TRACKER FULFILMENT" subtitle="Orders and lifecycle updates from the wholesale section">
       <Button title="Create partner order" icon="plus" onPress={() => navigation.navigate('OrderBooking')} />
-      <View style={[s.filterRow, { marginTop: 16 }]}><Badge>All {orders.length}</Badge><Badge tone="amber">{orders.filter(order => order.currentStatus === 'placed').length} placed</Badge><Badge tone="blue">{orders.filter(order => !['delivered', 'invoice-updated'].includes(order.currentStatus)).length} in progress</Badge><Badge tone="green">{orders.filter(order => ['delivered', 'invoice-updated'].includes(order.currentStatus)).length} fulfilled</Badge></View>
+      <View style={[s.filterRow, { marginTop: 16 }]}><Badge>All {orders.length}</Badge><Badge tone="amber">{orders.filter(order => order.currentStatus === 'placed').length} placed</Badge><Badge tone="blue">{orders.filter(order => !['placed', 'delivered', 'invoice-updated'].includes(order.currentStatus)).length} in progress</Badge><Badge tone="green">{orders.filter(order => ['delivered', 'invoice-updated'].includes(order.currentStatus)).length} fulfilled</Badge></View>
       <Section title="Recent wholesale orders" action="History" onAction={() => navigation.navigate('OrderHistory')} />
       <WorkspaceNotice loading={loading} error={error} onRetry={refresh} empty={!orders.length} emptyText="Wholesale orders placed in MD Tracker will appear here." />
-      {orders.map(order => <Card key={order.id} style={{ marginBottom: 10 }}><View style={s.orderTop}><View><Label size={11} color={C.muted}>WHO-{order.id} · {formatDate(order.createdAt)}</Label><Label size={14} bold style={{ marginTop: 5 }}>{order.customer?.name || 'Wholesale customer'}</Label></View><Badge tone={['delivered', 'invoice-updated'].includes(order.currentStatus) ? 'green' : order.currentStatus === 'placed' ? 'amber' : 'blue'}>{formatOrderStatus(order.currentStatus)}</Badge></View><View style={s.orderBottom}><Label size={11} color={C.muted}>{order.itemCount} line items · {order.billingType || 'wholesale'}</Label><Label size={15} bold>{formatCurrency(order.totalAmount)}</Label></View></Card>)}
+      {orders.map(order => <Card key={order.id} style={{ marginBottom: 10 }}><View style={s.orderTop}><View><Label size={11} color={C.muted}>WHO-{order.id} · {formatDate(order.createdAt)}</Label><Label size={14} bold style={{ marginTop: 5 }}>{order.customer?.name || 'Wholesale customer'}</Label></View><Badge tone={['delivered', 'invoice-updated'].includes(order.currentStatus) ? 'green' : order.currentStatus === 'placed' ? 'amber' : 'blue'}>{formatOrderStatus(order.currentStatus)}</Badge></View><View style={s.orderBottom}><Label size={11} color={C.muted}>{order.itemCount} line items · {order.billingType || 'wholesale'}</Label><Label size={15} bold>{formatCurrency(order.totalAmount)}</Label></View><TouchableOpacity accessibilityRole="button" accessibilityLabel={`View order PDF WHO-${order.id}`} onPress={() => navigation.navigate('WholesaleInvoice', { orderId: order.id })} style={s.centerLink}><Label size={11} bold color={C.blue}>View order PDF</Label><Icon name="file-pdf-box" size={16} color={C.blue} /></TouchableOpacity></Card>)}
       <TouchableOpacity onPress={() => navigation.navigate('OrderHistory')} style={s.centerLink}><Label size={12} bold color={C.blue}>View order history</Label><Icon name="arrow-right" size={16} color={C.blue} /></TouchableOpacity>
     </Page>
   );
@@ -406,12 +406,12 @@ function MoreScreen({ navigation }) {
     user?.email ||
     'Team member';
   const tools = [
-    ['trophy-outline', 'Sales targets', 'Monthly pace and channel split', 'Targets'],
-    ['wallet-outline', 'Collections', 'Payments due from your partners', 'Collection'],
-    ['chart-bar', 'Outstanding ledger', 'Ageing and credit exposure', 'Ledger'],
-    ['view-grid-outline', 'Product catalog', 'Availability, schemes and packs', 'Catalog'],
+    ['trophy-outline', 'Sales performance', 'All-time wholesale order summary', 'Targets'],
+    ['wallet-outline', 'Partner balances', 'Recorded customer balances', 'Collection'],
+    ['chart-bar', 'Outstanding ledger', 'Recorded balances and order history', 'Ledger'],
+    ['view-grid-outline', 'Product catalog', 'Availability and wholesale prices', 'Catalog'],
     ['package-variant-closed', 'Inventory availability', 'Stock signals for your territory', 'Inventory'],
-    ['bell-outline', 'Notifications', 'Schemes, updates and follow-ups', 'Notifications'],
+    ['bell-outline', 'Order updates', 'Recent wholesale order activity', 'Notifications'],
     ['headset', 'Help & support', 'Get help from the sales operations desk', 'Support'],
     ['account-cog-outline', 'Profile & settings', 'Your team, territory and preferences', 'Profile'],
   ];
@@ -420,7 +420,7 @@ function MoreScreen({ navigation }) {
       <Card style={s.profileBanner}><View style={[s.avatar, { width: 44, height: 44 }]}><Label size={13} bold color={C.blue}>{name.slice(0, 2).toUpperCase()}</Label></View><View style={{ flex: 1, marginLeft: 11 }}><Label size={14} bold>{name}</Label><Label size={11} color={C.muted}>{user?.role || user?.email || 'MD Tracker account'}</Label></View><Icon name="chevron-right" size={20} color={C.muted} /></Card>
       <Section title="Tools & insights" />
       <Card style={{ paddingVertical: 2 }}>{tools.map(([icon, title, detail, route]) => <ToolRow key={route} icon={icon} title={title} detail={detail} onPress={() => navigation.navigate(route)} />)}</Card>
-      <Card style={s.syncCard}><View style={s.syncBadge}><Icon name="cloud-check-outline" size={19} color={C.teal} /></View><View style={{ flex: 1 }}><Label size={12} bold>Offline sync is ready</Label><Label size={10} color={C.muted}>4 updates will upload when online</Label></View><Icon name="chevron-right" size={18} color={C.muted} /></Card>
+      <Card style={s.syncCard}><View style={s.syncBadge}><Icon name="cloud-sync-outline" size={19} color={C.teal} /></View><View style={{ flex: 1 }}><Label size={12} bold>Workspace refresh</Label><Label size={10} color={C.muted}>Reload live data when connected</Label></View></Card>
     </Page>
   );
 }
@@ -437,7 +437,7 @@ function CustomerDetailScreen({ navigation, route }) {
   }
   return (
     <Page navigation={navigation} title={customer.name} eyebrow={`${customer.type.toUpperCase()} PARTNER`} subtitle={`${customer.owner} · ${customer.area}`}>
-      <Card style={s.detailHero}><View style={s.detailAvatar}><Label size={18} bold color={C.blue}>{customer.name.split(' ').slice(0, 2).map(word => word[0]).join('')}</Label></View><View style={{ flex: 1, marginLeft: 12 }}><Label size={14} bold>{customer.owner}</Label><Label size={11} color={C.muted}>{customer.area} · {customer.type}</Label><View style={{ marginTop: 7, alignSelf: 'flex-start' }}><Badge tone="green">Active account</Badge></View></View><TouchableOpacity style={s.smallIcon}><Icon name="phone-outline" size={19} color={C.blue} /></TouchableOpacity></Card>
+      <Card style={s.detailHero}><View style={s.detailAvatar}><Label size={18} bold color={C.blue}>{customer.name.split(' ').slice(0, 2).map(word => word[0]).join('')}</Label></View><View style={{ flex: 1, marginLeft: 12 }}><Label size={14} bold>{customer.owner}</Label><Label size={11} color={C.muted}>{customer.area} · {customer.type}</Label><View style={{ marginTop: 7, alignSelf: 'flex-start' }}><Badge tone={customer.status?.toLowerCase() === 'active' ? 'green' : 'amber'}>{customer.status} account</Badge></View></View>{customer.phone ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Call ${customer.name}`} onPress={() => Linking.openURL(`tel:${customer.phone}`).catch(error => Alert.alert('Unable to open phone', error.message || 'Please dial the number manually.'))} style={s.smallIcon}><Icon name="phone-outline" size={19} color={C.blue} /></TouchableOpacity> : null}</Card>
       <View style={[s.metricGrid, { marginTop: 12 }]}><Metric value={formatCurrency(customer.due)} label="Outstanding" note="From customer record" color={C.amber} /><Metric value={formatCurrency(customer.order)} label="Last order" note={formatDate(customer.lastOrderAt)} color={C.blue} /></View>
       <Section title="Partner snapshot" />
       <Card><InfoRow label="Wholesale orders" value={String(customer.orderCount)} /><InfoRow label="Phone" value={customer.phone || 'Not provided'} /><InfoRow label="Email" value={customer.email || 'Not provided'} /><InfoRow label="GSTIN" value={customer.gstin || 'Not provided'} /><InfoRow label="Drug license" value={customer.drugLicense || 'Not provided'} /><InfoRow label="PAN" value={customer.panNumber || 'Not provided'} /><InfoRow label="Address" value={[customer.address, customer.city, customer.state, customer.pincode].filter(Boolean).join(', ') || 'Not provided'} /><InfoRow label="Credit days" value={String(customer.creditDays ?? 21)} /><InfoRow label="Customer code" value={customer.customerCode || 'Not provided'} last /></Card>
@@ -465,7 +465,7 @@ function VisitCheckinScreen({ navigation, route }) {
       <Card style={s.visitHeader}><View style={s.partnerMark}><Label size={14} bold color={C.blue}>{customer.name.slice(0, 2).toUpperCase()}</Label></View><View style={{ flex: 1 }}><Label size={14} bold>{customer.name}</Label><Label size={11} color={C.muted}>{customer.area} · {customer.owner}</Label></View><Badge tone="green">{customer.status}</Badge></Card>
       <Section title="Visit outcome" />
       <View style={{ gap: 8 }}>{outcomes.map((item, index) => <TouchableOpacity key={item} onPress={() => setOutcome(item)} style={[s.outcome, outcome === item && s.outcomeSelected]}><View style={[s.radio, outcome === item && s.radioSelected]}>{outcome === item ? <View style={s.radioDot} /> : null}</View><Label size={13} bold={outcome === item}>{item}</Label><Icon name={['clipboard-check-outline', 'cash-check', 'calendar-clock-outline', 'store-off-outline'][index]} size={19} color={outcome === item ? C.blue : C.muted} style={{ marginLeft: 'auto' }} /></TouchableOpacity>)}</View>
-      <WorkspaceNotice empty emptyText="Visit outcomes are not saved yet. The backend currently has no customer visit/check-in endpoint." />
+      <WorkspaceNotice empty emptyText="Visit outcomes cannot be recorded yet. The backend currently has no customer visit/check-in endpoint." />
       <Button title={outcome === 'Order placed' ? 'Continue to order' : 'Confirm outcome'} icon="arrow-right" onPress={() => outcome === 'Order placed' ? navigation.navigate('OrderBooking', { customerId: customer.id }) : Alert.alert('Visit not recorded', 'This outcome is only a selection. No visit or payment record has been saved.')} />
     </Page>
   );
@@ -581,12 +581,12 @@ function OrderCompleteScreen({ navigation, route }) {
       const pdf = await generatePDF({ html, fileName: `WHO-${order.id}`, width: 595, height: 842 });
       await RNPrint.print({ filePath: pdf.filePath });
     } catch (error) {
-      Alert.alert('Unable to print invoice', error.message || 'Please try again.');
+      Alert.alert('Unable to print order summary', error.message || 'Please try again.');
     } finally {
       setPrinting(false);
     }
   };
-  return <Page navigation={navigation} title="Order submitted" eyebrow="WHOLESALE ORDER" subtitle="Your order is now in MD Tracker"><View style={s.completeMark}><Icon name="check" size={34} color={C.white} /></View><Card style={{ alignItems: 'center', padding: 22 }}><Label size={18} bold>Wholesale order created</Label><Label size={12} color={C.muted} style={{ textAlign: 'center', marginTop: 7 }}>Order WHO-{route.params?.orderId} for {route.params?.customerName || 'your partner'} has been added to the wholesale workflow.</Label><View style={{ marginTop: 14 }}><Badge tone="amber">Placed</Badge></View></Card><Button title="View invoice" icon="file-pdf-box" onPress={() => navigation.navigate('WholesaleInvoice', route.params)} /><View style={{ height: 10 }} /><Button title={printing ? 'Preparing invoice…' : 'Print invoice'} icon="printer-outline" subtle onPress={printInvoice} /><View style={{ height: 10 }} /><Button title="Back to orders" icon="receipt-text-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Orders' })} /><View style={{ height: 10 }} /><Button title="Return to dashboard" icon="home-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Home' })} /></Page>;
+  return <Page navigation={navigation} title="Order submitted" eyebrow="WHOLESALE ORDER" subtitle="Your order is now in MD Tracker"><View style={s.completeMark}><Icon name="check" size={34} color={C.white} /></View><Card style={{ alignItems: 'center', padding: 22 }}><Label size={18} bold>Wholesale order created</Label><Label size={12} color={C.muted} style={{ textAlign: 'center', marginTop: 7 }}>Order WHO-{route.params?.orderId} for {route.params?.customerName || 'your partner'} has been added to the wholesale workflow.</Label><View style={{ marginTop: 14 }}><Badge tone="amber">Placed</Badge></View></Card><Button title="View order PDF" icon="file-pdf-box" onPress={() => navigation.navigate('WholesaleInvoice', route.params)} /><View style={{ height: 10 }} /><Button title={printing ? 'Preparing order PDF…' : 'Print order summary'} icon="printer-outline" subtle onPress={printInvoice} /><View style={{ height: 10 }} /><Button title="Back to orders" icon="receipt-text-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Orders' })} /><View style={{ height: 10 }} /><Button title="Return to dashboard" icon="home-outline" subtle onPress={() => navigation.navigate('PartnerTabs', { screen: 'Home' })} /></Page>;
 }
 
 function WholesaleInvoiceScreen({ navigation, route }) {
@@ -606,7 +606,7 @@ function WholesaleInvoiceScreen({ navigation, route }) {
         const pdf = await generatePDF({ html, fileName: `WHO-${order.id}`, width: 595, height: 842 });
         if (active) setFilePath(pdf.filePath);
       } catch (prepareError) {
-        if (active) setError(prepareError.message || 'Could not create the invoice PDF.');
+        if (active) setError(prepareError.message || 'Could not create the order PDF.');
       }
     };
     prepare();
@@ -619,13 +619,13 @@ function WholesaleInvoiceScreen({ navigation, route }) {
     try {
       await RNPrint.print({ filePath });
     } catch (printError) {
-      Alert.alert('Unable to print invoice', printError.message || 'Please try again.');
+      Alert.alert('Unable to print order summary', printError.message || 'Please try again.');
     } finally {
       setPrinting(false);
     }
   };
 
-  return <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}><View style={{ paddingHorizontal: 18, paddingTop: 12 }}><PageHeading title="Invoice PDF" eyebrow={`WHO-${route.params?.orderId}`} navigation={navigation} /></View>{error ? <WorkspaceNotice error={error} /> : filePath ? <Pdf source={{ uri: filePath.startsWith('file:') ? filePath : `file://${filePath}` }} style={{ flex: 1, backgroundColor: C.bg }} onError={pdfError => setError(pdfError.message || 'Could not open the invoice PDF.')} /> : <WorkspaceNotice loading /> }<View style={{ padding: 18 }}><Button title={printing ? 'Opening print…' : 'Print invoice'} icon="printer-outline" onPress={printInvoice} /></View></SafeAreaView>;
+  return <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}><View style={{ paddingHorizontal: 18, paddingTop: 12 }}><PageHeading title="Order PDF" eyebrow={`WHO-${route.params?.orderId}`} navigation={navigation} /></View>{error ? <WorkspaceNotice error={error} /> : filePath ? <Pdf source={{ uri: filePath.startsWith('file:') ? filePath : `file://${filePath}` }} style={{ flex: 1, backgroundColor: C.bg }} onError={pdfError => setError(pdfError.message || 'Could not open the order PDF.')} /> : <WorkspaceNotice loading /> }<View style={{ padding: 18 }}><Button title={printing ? 'Opening print…' : 'Print order summary'} icon="printer-outline" onPress={printInvoice} /></View></SafeAreaView>;
 }
 
 function CollectionScreen({ navigation }) {
@@ -634,7 +634,7 @@ function CollectionScreen({ navigation }) {
   return (
     <Page navigation={navigation} title="Collections" eyebrow="PAYMENT FOLLOW-UPS" subtitle="Outstanding balances from wholesale customer records">
       <Card style={s.collectionHero}><Label size={11} color="#B7C8E4" bold>RECORDED CUSTOMER BALANCE</Label><Label size={28} color={C.white} bold style={{ marginTop: 3 }}>{formatCurrency(outstanding)}</Label><Label size={11} color="#D5E0F0">Customer-record values · {partners.length} wholesale partners</Label></Card>
-      <WorkspaceNotice empty emptyText="The backend does not reconcile wholesale orders with customer receipts. These are customer-record balances only." />
+      <WorkspaceNotice empty emptyText="Receipts cannot be recorded in this app yet. These balances come from customer records." />
       <Section title="Payment follow-ups" action="View ledger" onAction={() => navigation.navigate('Ledger')} />
       <WorkspaceNotice loading={loading} error={error} onRetry={refresh} empty={!partners.length} emptyText="Wholesale partner balances will appear here." />
       {partners.map(item => <Card key={item.id} style={{ marginBottom: 9 }}><View style={s.orderTop}><View><Label size={13} bold>{item.name}</Label><Label size={10} color={C.muted} style={{ marginTop: 3 }}>{item.type} · {item.orderCount} wholesale orders</Label></View><Badge tone={item.due > 0 ? 'amber' : 'green'}>{item.due > 0 ? 'Recorded balance' : 'No balance recorded'}</Badge></View><View style={s.orderBottom}><Label size={10} color={C.muted}>Customer record balance</Label><Label size={15} bold>{formatCurrency(item.due)}</Label></View><TouchableOpacity onPress={() => navigation.navigate('CollectionDetail', { customerId: item.id })} style={s.centerLink}><Label size={11} bold color={C.blue}>Receipt endpoint status</Label><Icon name="arrow-right" size={15} color={C.blue} /></TouchableOpacity></Card>)}
@@ -738,7 +738,7 @@ function SyncStatusScreen({ navigation }) {
 
 function OrderHistoryScreen({ navigation }) {
   const { orders, loading, error, refresh } = usePartnerData();
-  return <Page navigation={navigation} title="Order history" eyebrow="ALL WHOLESALE ORDERS" subtitle={`${orders.length} orders from the MD Tracker wholesale workflow`}><WorkspaceNotice loading={loading} error={error} onRetry={refresh} empty={!orders.length} emptyText="No wholesale orders have been recorded for this store." />{orders.map(order => <Card key={order.id} style={{ marginBottom: 9 }}><View style={s.orderTop}><View><Label size={10} color={C.muted}>WHO-{order.id} · {formatDate(order.createdAt)}</Label><Label size={13} bold style={{ marginTop: 4 }}>{order.customer?.name || 'Wholesale customer'}</Label></View><Badge tone={order.currentStatus === 'delivered' || order.currentStatus === 'invoice-updated' ? 'green' : order.currentStatus === 'placed' ? 'amber' : 'blue'}>{formatOrderStatus(order.currentStatus)}</Badge></View><View style={s.orderBottom}><Label size={10} color={C.muted}>{order.itemCount} product lines · {order.billingType || 'wholesale'}</Label><Label size={13} bold>{formatCurrency(order.totalAmount)}</Label></View></Card>)}</Page>;
+  return <Page navigation={navigation} title="Order history" eyebrow="ALL WHOLESALE ORDERS" subtitle={`${orders.length} orders from the MD Tracker wholesale workflow`}><WorkspaceNotice loading={loading} error={error} onRetry={refresh} empty={!orders.length} emptyText="No wholesale orders have been recorded for this store." />{orders.map(order => <Card key={order.id} style={{ marginBottom: 9 }}><View style={s.orderTop}><View><Label size={10} color={C.muted}>WHO-{order.id} · {formatDate(order.createdAt)}</Label><Label size={13} bold style={{ marginTop: 4 }}>{order.customer?.name || 'Wholesale customer'}</Label></View><Badge tone={order.currentStatus === 'delivered' || order.currentStatus === 'invoice-updated' ? 'green' : order.currentStatus === 'placed' ? 'amber' : 'blue'}>{formatOrderStatus(order.currentStatus)}</Badge></View><View style={s.orderBottom}><Label size={10} color={C.muted}>{order.itemCount} product lines · {order.billingType || 'wholesale'}</Label><Label size={13} bold>{formatCurrency(order.totalAmount)}</Label></View><TouchableOpacity accessibilityRole="button" accessibilityLabel={`View order PDF WHO-${order.id}`} onPress={() => navigation.navigate('WholesaleInvoice', { orderId: order.id })} style={s.centerLink}><Label size={11} bold color={C.blue}>View order PDF</Label><Icon name="file-pdf-box" size={16} color={C.blue} /></TouchableOpacity></Card>)}</Page>;
 }
 
 function RouteOptionsScreen({ navigation }) {

@@ -1,6 +1,6 @@
 import { buildWholesaleInvoiceHtml } from '../wholesaleInvoice';
 
-it('renders the saved wholesale order in the tracker invoice layout', () => {
+it('renders a saved wholesale order as an unpaid order summary', () => {
   const html = buildWholesaleInvoiceHtml({
     order: {
       id: '42',
@@ -18,4 +18,10 @@ it('renders the saved wholesale order in the tracker invoice layout', () => {
   expect(html).toContain('Medicine A');
   expect(html).toContain('B-42');
   expect(html).toContain('96.00');
+  expect(html).toContain('Order Summary — Not a Tax Invoice');
+  expect(html).toContain('Payment status : Not recorded');
+  expect(html).not.toContain('Last Payment Amt.');
+  expect(html).not.toContain('SCAN & PAY');
+  expect(html).not.toContain('Weight : 1 Kg');
+  expect(html).toContain('Tax (final invoice)');
 });

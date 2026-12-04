@@ -47,7 +47,7 @@ export async function request(
       throw new Error(
         payload?.message ||
           (response.status === 403
-            ? 'Your account does not have permission to view products.'
+            ? 'Your account does not have permission for this action.'
             : `Request failed (${response.status}). Please try again.`),
       );
     }
