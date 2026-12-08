@@ -221,6 +221,7 @@ function DashboardScreen({ navigation }) {
   const { user } = useAuth();
   const totalWholesaleValue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
   const displayName =
+    user?.first_name?.trim() ||
     user?.fullName ||
     user?.name ||
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
@@ -240,7 +241,8 @@ function DashboardScreen({ navigation }) {
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notifications" onPress={() => navigation.navigate('Notifications')} style={s.iconButton}><Icon name="bell-outline" size={21} color={C.ink} /></TouchableOpacity>
       </View>
       <View style={s.welcome}>
-        <View><Label size={12} color={C.muted}>{today.toUpperCase()}</Label><Label size={24} bold style={{ marginTop: 5 }}>Welcome, {firstName}</Label><Label size={12} color={C.muted} style={{ marginTop: 4 }}>{partners.length} wholesale partner accounts</Label></View>
+        <View><Label size={12} color={C.muted}>{today.toUpperCase()}</Label><Label size={24} bold style={{ marginTop: 5 }}>Welcome, {firstName}</Label>
+        </View>
         <View style={s.avatar}><Label size={12} bold color={C.blue}>{firstName.slice(0, 2).toUpperCase()}</Label></View>
       </View>
       <Card style={s.targetCard}>
